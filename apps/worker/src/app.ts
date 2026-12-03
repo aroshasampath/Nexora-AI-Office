@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { Store, Caller } from "./store";
 import { handlePhase2Routes, type RuntimeConfig } from "./phase2_routes";
+import { handlePhase3Routes } from "./phase3_routes";
+import type { Phase3Store } from "./phase3_store";
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...headers } });
@@ -79,7 +81,11 @@ const FlagsInput = z.object({ global_stop: z.boolean().optional(), autonomy_paus
 
 const MANAGE_ROLES = ["owner", "admin"];
 
-export function createApp(store: Store, cfg: RuntimeConfig = {}) {
+export interface AppDeps extends RuntimeConfig {
+  p3?: Phase3Store;
+}
+
+export function createApp(store: Store, cfg: AppDeps = {}) {
   return async function handle(req: Request): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === "/health") return json({ ok: true });
@@ -123,7 +129,7 @@ function matchPath(path: string, prefix: string): { id: string; sub?: string } |
   return { id: parts[0], sub: parts[1] };
 }
 
-async function route(store: Store, c: Caller, req: Request, url: URL, cfg: RuntimeConfig): Promise<Response> {
+async function route(store: Store, c: Caller, req: Request, url: URL, cfg: AppDeps): Promise<Response> {
   const { pathname: p } = url; const m = req.method;
   const canManage = MANAGE_ROLES.includes(c.role);
 
@@ -236,6 +242,11 @@ async function route(store: Store, c: Caller, req: Request, url: URL, cfg: Runti
 
   const p2 = await handlePhase2Routes(store, c, req, url, cfg);
   if (p2) return p2;
+
+  if (cfg.p3) {
+    const p3Res = await handlePhase3Routes(store, cfg.p3, c, req, url);
+    if (p3Res) return p3Res;
+  }
 
   return err(404, "not_found");
 }

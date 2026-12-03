@@ -2,6 +2,8 @@ name = "nexora-api"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
-# Secrets (set with `wrangler secret put`, never commit):
-# SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ALLOWED_ORIGIN
+[triggers]
+crons = ["*/15 * * * *"]
 
+# Secrets (set with `wrangler secret put`, never commit):
+# SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ALLOWED_ORIGIN, GEMINI_API_KEY

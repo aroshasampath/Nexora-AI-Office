@@ -1,5 +1,7 @@
 import { createApp } from "./app";
 import { supabaseStore, type Env } from "./store";
+import { supabasePhase3Store } from "./phase3_store";
+import { runScheduledTick } from "./cron";
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -14,10 +16,19 @@ export default {
     const res = await createApp(supabaseStore(env), {
       geminiApiKey: env.GEMINI_API_KEY,
       defaultModel: env.GEMINI_DEFAULT_MODEL,
+      p3: supabasePhase3Store(env),
     })(req);
     const out = new Response(res.body, res);
     for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);
     return out;
   },
-};
 
+  async scheduled(_event: unknown, env: Env): Promise<void> {
+    const store = supabaseStore(env);
+    const p3 = supabasePhase3Store(env);
+    const orgIds = await p3.listAllActiveOrgIds();
+    for (const orgId of orgIds) {
+      await runScheduledTick(store, p3, orgId);
+    }
+  },
+};

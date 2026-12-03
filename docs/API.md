@@ -28,5 +28,15 @@ All endpoints except `GET /health` require `Authorization: Bearer <supabase_jwt>
 | GET / POST | `/conversations/:id/messages` | Member+ | List or send messages (enforces max messages & dedupe) |
 | GET / POST | `/memory` | Member+ | Search or store 4-layer memory |
 | GET | `/ai-usage` | Member+ | View Gemini token usage records |
+| GET / POST | `/workflows` & `/workflow-runs` | Member+ / Manager+ | List or create workflows and runs |
+| POST | `/workflow-runs/:id/advance` | Manager+ | Advance workflow run (pauses on approval) |
+| GET / POST | `/approvals` | Member+ | List or request Owner approval |
+| POST | `/approvals/:id/decide` | Owner | Approve or reject (resumes/cancels linked workflow) |
+| GET / POST | `/meetings` | Member+ / Manager+ | List or schedule meetings |
+| POST | `/meetings/:id/start` & `complete` | Manager+ | Start or complete meeting with summary & tasks |
+| GET / POST | `/employee-templates` & `/employees/propose` | Admin+ / Manager+ | Approved templates & dynamic draft proposal |
+| GET / POST | `/scheduled-operations` & `/cron/tick` | Member+ / Admin+ | Recurring ops & manual schedule tick |
+| GET / POST | `/notifications` & `/notifications/:id/read` | Member+ | View or mark notifications read |
+| GET | `/activity-logs` | Member+ | View real activity feed |
 | GET | `/audit-logs` | Owner / Admin | List recent audit logs |
 

@@ -7,10 +7,14 @@ import { getSupabaseBrowser } from "@/lib/supabase";
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview" },
+  { href: "/live", label: "Live Office" },
   { href: "/departments", label: "Departments" },
   { href: "/employees", label: "Employees" },
   { href: "/conversations", label: "Conversations" },
+  { href: "/meetings", label: "Meetings" },
   { href: "/tasks", label: "Tasks" },
+  { href: "/workflows", label: "Workflows" },
+  { href: "/approvals", label: "Approvals" },
   { href: "/memory", label: "Memory Center" },
   { href: "/usage", label: "AI Usage" },
   { href: "/audit", label: "Audit Logs" },
