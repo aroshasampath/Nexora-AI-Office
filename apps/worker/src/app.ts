@@ -5,6 +5,8 @@ import { handlePhase3Routes } from "./phase3_routes";
 import type { Phase3Store } from "./phase3_store";
 import { handlePhase4Routes } from "./phase4_routes";
 import type { Phase4Store } from "./phase4_store";
+import { handlePhase5Routes } from "./phase5_routes";
+import type { Phase5Store } from "./phase5_store";
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...headers } });
@@ -86,6 +88,7 @@ const MANAGE_ROLES = ["owner", "admin"];
 export interface AppDeps extends RuntimeConfig {
   p3?: Phase3Store;
   p4?: Phase4Store;
+  p5?: Phase5Store;
 }
 
 export function createApp(store: Store, cfg: AppDeps = {}) {
@@ -254,6 +257,11 @@ async function route(store: Store, c: Caller, req: Request, url: URL, cfg: AppDe
   if (cfg.p4) {
     const p4Res = await handlePhase4Routes(store, cfg.p3, cfg.p4, c, req, url);
     if (p4Res) return p4Res;
+  }
+
+  if (cfg.p5) {
+    const p5Res = await handlePhase5Routes(store, cfg.p3, cfg.p5, c, req, url);
+    if (p5Res) return p5Res;
   }
 
   return err(404, "not_found");

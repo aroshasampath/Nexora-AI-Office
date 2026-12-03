@@ -42,5 +42,13 @@ All endpoints except `GET /health` require `Authorization: Bearer <supabase_jwt>
 | POST | `/opportunities/:id/submit` | Manager+ | Submit validated opportunity for Owner investment approval |
 | GET / POST | `/business-plans` | Member+ / Manager+ | List or create business plans |
 | GET / POST / PATCH | `/ventures` & `/ventures/:id` | Member+ / Manager+ | List, create (approval-gated), or update ventures |
+| GET / POST | `/services` & `/clients` | Member+ / Manager+ | Service catalog and client directory |
+| GET / POST | `/leads` | Member+ / Manager+ | List or add leads (duplicate-checked) |
+| POST | `/leads/:id/request-outreach` & `send-outreach` | Manager+ | Request Owner approval & send approved outreach |
+| POST | `/leads/:id/convert` | Manager+ | Convert lead to client |
+| GET / POST | `/proposals` & `/contracts` | Member+ / Manager+ | Manage client proposals and contracts |
+| GET / POST | `/security-assessments` | Member+ / Manager+ | Schedule authorized security/VAPT assessments |
+| POST | `/security-assessments/:id/begin` | Manager+ | Begin VAPT (enforces auth, allowlist, window & approval) |
+| GET / POST | `/findings` & `/findings/:id/qa-review` | Member+ / Manager+ | Record findings and independent QA review |
 | GET | `/audit-logs` | Owner / Admin | List recent audit logs |
 
