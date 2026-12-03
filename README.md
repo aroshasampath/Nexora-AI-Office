@@ -3,13 +3,12 @@
 Autonomous AI-powered business organization platform built with Next.js, Cloudflare Workers, Supabase PostgreSQL, and the Google Gemini API.
 
 ## Current Status
-- **Phase 0**: Architecture & roadmap complete.
-- **Phase 1 (In Progress)**:
-  - Monorepo (`packages/shared`, `apps/worker`, `apps/web`).
-  - Pure schedule/break evaluator and permission authorization engine (`packages/shared`).
-  - Supabase SQL migrations (`supabase/migrations/`) with RLS and append-only `audit_logs`.
-  - Cloudflare Worker control plane API (`apps/worker`) with Zod validation, RBAC, audit logging, and emergency stop.
-  - Next.js App Router UI (`apps/web`) for Login, Overview, Departments, Employees, and Audit Logs.
+- **Phases 0–6 (Code & Migrations Complete)**:
+  - Monorepo (`packages/shared`, `packages/agent-core`, `apps/worker`, `apps/web`).
+  - 7 Supabase SQL migrations (`supabase/migrations/`) covering tenancy, hierarchy, schedules, tasks, persistent conversations, 4-layer memory, workflows, meetings, opportunities/ventures, CRM/VAPT, finance, and RLS.
+  - Cloudflare Worker control plane API + Cron Trigger (`apps/worker`) with Zod validation, RBAC, Tool Gateway, Gemini runtime (`@google/genai`), and audit logging.
+  - Next.js App Router UI (`apps/web`) covering all 17 primary navigation areas (Overview, Live Office, Departments, Employees, Conversations, Meetings, Tasks, Workflows, Opportunities, Business Ventures, CRM, Clients & Security, Finance, Reports, Approvals, Audit Logs, Settings).
+  - **Pending Verification**: `npm install`, full workspace `typecheck`, `vitest` test suite (blocked on Windows by Application Control; run via Linux/Docker), and applying migrations to a live Supabase project.
 
 ## Quick Start (Local)
 1. Copy `.env.example` to `apps/web/.env.local` and `apps/worker/.dev.vars`.

@@ -50,5 +50,11 @@ All endpoints except `GET /health` require `Authorization: Bearer <supabase_jwt>
 | GET / POST | `/security-assessments` | Member+ / Manager+ | Schedule authorized security/VAPT assessments |
 | POST | `/security-assessments/:id/begin` | Manager+ | Begin VAPT (enforces auth, allowlist, window & approval) |
 | GET / POST | `/findings` & `/findings/:id/qa-review` | Member+ / Manager+ | Record findings and independent QA review |
+| GET / POST | `/budgets` | Member+ / Admin+ | List or set department/venture/project budgets |
+| GET / POST | `/invoices` & `/invoices/:id/mark-paid` | Member+ / Admin+ | Create invoices and mark paid |
+| GET / POST | `/expenses` & `/expenses/:id/pay` | Manager+ / Admin+ | Submit expenses & pay (requires Owner approval) |
+| GET / POST | `/campaigns` | Member+ / Manager+ | Marketing campaigns (approval-gated when budgeted) |
+| GET | `/reports/summary` | Member+ | Real financial & operational profitability summary |
+| PATCH | `/office/settings` | Owner | Update organization name and timezone |
 | GET | `/audit-logs` | Owner / Admin | List recent audit logs |
 

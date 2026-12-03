@@ -18,10 +18,13 @@ const NAV_ITEMS = [
   { href: "/ventures", label: "Business Ventures" },
   { href: "/crm", label: "CRM" },
   { href: "/clients", label: "Clients & Security" },
+  { href: "/finance", label: "Finance" },
+  { href: "/reports", label: "Reports" },
   { href: "/approvals", label: "Approvals" },
   { href: "/memory", label: "Memory Center" },
   { href: "/usage", label: "AI Usage" },
   { href: "/audit", label: "Audit Logs" },
+  { href: "/settings", label: "Settings" },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {

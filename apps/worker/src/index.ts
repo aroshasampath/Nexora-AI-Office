@@ -3,6 +3,7 @@ import { supabaseStore, type Env } from "./store";
 import { supabasePhase3Store } from "./phase3_store";
 import { supabasePhase4Store } from "./phase4_store";
 import { supabasePhase5Store } from "./phase5_store";
+import { supabasePhase6Store } from "./phase6_store";
 import { runScheduledTick } from "./cron";
 
 export default {
@@ -21,6 +22,7 @@ export default {
       p3: supabasePhase3Store(env),
       p4: supabasePhase4Store(env),
       p5: supabasePhase5Store(env),
+      p6: supabasePhase6Store(env),
     })(req);
     const out = new Response(res.body, res);
     for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);
