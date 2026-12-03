@@ -38,5 +38,9 @@ All endpoints except `GET /health` require `Authorization: Bearer <supabase_jwt>
 | GET / POST | `/scheduled-operations` & `/cron/tick` | Member+ / Admin+ | Recurring ops & manual schedule tick |
 | GET / POST | `/notifications` & `/notifications/:id/read` | Member+ | View or mark notifications read |
 | GET | `/activity-logs` | Member+ | View real activity feed |
+| GET / POST | `/opportunities` | Member+ / Manager+ | List or record business opportunities |
+| POST | `/opportunities/:id/submit` | Manager+ | Submit validated opportunity for Owner investment approval |
+| GET / POST | `/business-plans` | Member+ / Manager+ | List or create business plans |
+| GET / POST / PATCH | `/ventures` & `/ventures/:id` | Member+ / Manager+ | List, create (approval-gated), or update ventures |
 | GET | `/audit-logs` | Owner / Admin | List recent audit logs |
 

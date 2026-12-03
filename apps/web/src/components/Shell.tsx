@@ -14,6 +14,8 @@ const NAV_ITEMS = [
   { href: "/meetings", label: "Meetings" },
   { href: "/tasks", label: "Tasks" },
   { href: "/workflows", label: "Workflows" },
+  { href: "/opportunities", label: "Opportunities" },
+  { href: "/ventures", label: "Business Ventures" },
   { href: "/approvals", label: "Approvals" },
   { href: "/memory", label: "Memory Center" },
   { href: "/usage", label: "AI Usage" },
