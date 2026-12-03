@@ -1,0 +1,148 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { Shell } from "@/components/Shell";
+import { apiFetch, ApiError } from "@/lib/api";
+
+interface Employee {
+  id: string;
+  name: string;
+  job_title: string;
+  status: string;
+  activation_state: string;
+  token_budget: number;
+}
+
+export default function EmployeesPage() {
+  const router = useRouter();
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [name, setName] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
+  const [instructions, setInstructions] = useState("");
+  const [responsibilities, setResponsibilities] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setEmployees(await apiFetch<Employee[]>("/employees"));
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) { router.push("/login"); return; }
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const createEmployee = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      await apiFetch("/employees", {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          job_title: jobTitle,
+          system_instructions: instructions,
+          responsibilities: responsibilities.split(",").map((s) => s.trim()).filter(Boolean),
+        }),
+      });
+      setName(""); setJobTitle(""); setInstructions(""); setResponsibilities("");
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const activate = async (id: string) => {
+    setError(null);
+    try {
+      await apiFetch(`/employees/${id}/activate`, { method: "POST" });
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const togglePause = async (emp: Employee) => {
+    setError(null);
+    try {
+      await apiFetch(`/employees/${emp.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: emp.status === "paused" ? "idle" : "paused" }),
+      });
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  return (
+    <Shell>
+      <h1 style={{ marginTop: 0 }}>AI Employees</h1>
+      {error && <div className="card" style={{ borderColor: "var(--danger)", marginBottom: 16 }}>{error}</div>}
+
+      <form onSubmit={createEmployee} className="card" style={{ marginBottom: 20, display: "grid", gap: 10 }}>
+        <div className="grid">
+          <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+            Name <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Aria Vance" />
+          </label>
+          <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+            Job Title <input required value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} placeholder="e.g. Chief Operating Officer" />
+          </label>
+          <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+            Responsibilities (comma-separated)
+            <input value={responsibilities} onChange={(e) => setResponsibilities(e.target.value)} placeholder="Daily planning, Task delegation" />
+          </label>
+        </div>
+        <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+          System Instructions
+          <textarea rows={2} value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="Role instructions (required before activation)" />
+        </label>
+        <div>
+          <button className="btn primary" type="submit">Create Draft Employee</button>
+        </div>
+      </form>
+
+      {loading ? (
+        <p style={{ color: "var(--muted)" }}>Loading employees...</p>
+      ) : employees.length === 0 ? (
+        <div className="card">No AI employees created yet.</div>
+      ) : (
+        <div className="card" style={{ overflowX: "auto" }}>
+          <table>
+            <thead>
+              <tr><th>Name</th><th>Title</th><th>State</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              {employees.map((emp) => (
+                <tr key={emp.id}>
+                  <td><strong>{emp.name}</strong></td>
+                  <td>{emp.job_title}</td>
+                  <td><span className={`badge ${emp.activation_state === "active" ? "ok" : "warn"}`}>{emp.activation_state}</span></td>
+                  <td><span className="badge">{emp.status}</span></td>
+                  <td style={{ display: "flex", gap: 8 }}>
+                    {emp.activation_state === "draft" && (
+                      <button type="button" className="btn primary" onClick={() => activate(emp.id)}>Activate</button>
+                    )}
+                    {emp.activation_state === "active" && (
+                      <button type="button" className="btn" onClick={() => togglePause(emp)}>
+                        {emp.status === "paused" ? "Resume" : "Pause"}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Shell>
+  );
+}
+
