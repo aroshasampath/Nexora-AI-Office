@@ -125,8 +125,9 @@ export function createApp(store: Store, cfg: AppDeps = {}) {
       if (!caller) return err(403, "no_organization");
       return await route(store, caller, req, url, cfg);
     } catch (e) {
-      console.error(JSON.stringify({ level: "error", path: url.pathname, msg: (e as Error).message }));
-      return err(500, "internal_error");
+      const msg = (e as Error).message;
+      console.error(JSON.stringify({ level: "error", path: url.pathname, msg }));
+      return err(500, "internal_error", msg);
     }
   };
 }
@@ -275,7 +276,7 @@ async function route(store: Store, c: Caller, req: Request, url: URL, cfg: AppDe
   }
 
   if (cfg.p6) {
-    const p6Res = await handlePhase6Routes(store, cfg.p3, cfg.p4, cfg.p5, cfg.p6, c, req, url);
+    const p6Res = await handlePhase6Routes(store, cfg.p3, cfg.p4, cfg.p5, cfg.p6, c, req, url, cfg.byokEncryptionKey);
     if (p6Res) return p6Res;
   }
 

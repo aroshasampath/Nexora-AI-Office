@@ -84,10 +84,16 @@ export default function ConversationsPage() {
       });
       await loadMessages(selectedId);
       if (replyAgentId) {
-        await apiFetch(`/employees/${replyAgentId}/run`, {
-          method: "POST",
-          body: JSON.stringify({ prompt: promptText, conversation_id: selectedId }),
-        });
+        const turn = await apiFetch<{ executed: boolean; reason?: string; finalText: string }>(
+          `/employees/${replyAgentId}/run`,
+          {
+            method: "POST",
+            body: JSON.stringify({ prompt: promptText, conversation_id: selectedId }),
+          },
+        );
+        if (!turn.executed) {
+          setError(`Agent did not reply (${turn.reason ?? "not_executed"}). Check agent status, schedule, or Emergency Controls.`);
+        }
         await loadMessages(selectedId);
       }
       await loadList();

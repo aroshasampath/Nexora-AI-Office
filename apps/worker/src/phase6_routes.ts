@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { encryptSecret } from "./crypto";
 import type { Caller, Store } from "./store";
 import type { Phase3Store } from "./phase3_store";
 import type { Phase4Store } from "./phase4_store";
@@ -45,6 +46,11 @@ const SettingsInput = z.object({
   timezone: z.string().trim().min(1).max(60).optional(),
 }).strict();
 
+const ByokInput = z.object({
+  gemini_api_key: z.string().trim().min(10).max(300),
+  default_model: z.string().trim().min(3).max(80).default("gemini-3.5-flash-lite"),
+}).strict();
+
 async function body<T>(req: Request, schema: z.ZodType<T>): Promise<{ ok: true; data: T } | { ok: false; res: Response }> {
   let raw: unknown;
   try { raw = await req.json(); } catch { return { ok: false, res: err(400, "invalid_json") }; }
@@ -61,6 +67,7 @@ export async function handlePhase6Routes(
   c: Caller,
   req: Request,
   url: URL,
+  byokEncryptionKey?: string,
 ): Promise<Response | null> {
   const { pathname: p } = url;
   const m = req.method;
@@ -105,6 +112,40 @@ export async function handlePhase6Routes(
     await p6.updateOrgSettings(c.orgId, b.data);
     await store.audit(c.orgId, { actor_id: c.id, action: "office.settings.update", entity_type: "organization", entity_id: c.orgId, after: b.data });
     return json({ data: b.data });
+  }
+
+  if (p === "/office/byok" && m === "GET") {
+    if (c.role !== "owner") return err(403, "owner_only");
+    const sec = await store.getOrgGeminiSecret?.(c.orgId);
+    return json({
+      data: {
+        configured: Boolean(sec?.gemini_api_key_enc),
+        last4: sec?.gemini_key_last4 ?? null,
+        default_model: sec?.default_model ?? "gemini-3.5-flash-lite",
+      },
+    });
+  }
+
+  if (p === "/office/byok" && m === "PUT") {
+    if (c.role !== "owner") return err(403, "owner_only");
+    const b = await body(req, ByokInput); if (!b.ok) return b.res;
+    const enc = await encryptSecret(b.data.gemini_api_key, byokEncryptionKey);
+    const last4 = b.data.gemini_api_key.slice(-4);
+    await store.setOrgGeminiSecret?.(c.orgId, {
+      gemini_api_key_enc: enc,
+      gemini_key_last4: last4,
+      default_model: b.data.default_model,
+      updated_by: c.id,
+    });
+    await store.audit(c.orgId, { actor_id: c.id, action: "office.byok.update", entity_type: "organization", entity_id: c.orgId, after: { last4, default_model: b.data.default_model } });
+    return json({ data: { configured: true, last4, default_model: b.data.default_model } });
+  }
+
+  if (p === "/office/byok" && m === "DELETE") {
+    if (c.role !== "owner") return err(403, "owner_only");
+    await store.deleteOrgGeminiSecret?.(c.orgId);
+    await store.audit(c.orgId, { actor_id: c.id, action: "office.byok.delete", entity_type: "organization", entity_id: c.orgId });
+    return json({ data: { configured: false } });
   }
 
   if (p === "/budgets" && m === "POST") {

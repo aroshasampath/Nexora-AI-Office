@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createGeminiClient, dedupeHash, runAgentTurn, RUNTIME_LIMITS, type LLMClient } from "@nexora/agent-core";
+import { decryptSecret } from "./crypto";
 import type { Caller, Store } from "./store";
 
 const json = (data: unknown, status = 200) =>
@@ -76,6 +77,7 @@ async function body<T>(req: Request, schema: z.ZodType<T>): Promise<{ ok: true; 
 }
 
 export interface RuntimeConfig {
+  byokEncryptionKey?: string;
   geminiApiKey?: string;
   defaultModel?: string;
   llmFactory?: (model: string) => LLMClient;
@@ -161,7 +163,8 @@ export async function handlePhase2Routes(
     if (!conv) return err(404, "not_found");
     if (conv.message_count >= conv.max_messages) return err(400, "conversation_message_limit_reached");
     const b = await body(req, MessageInput); if (!b.ok) return b.res;
-    const hash = dedupeHash(c.id, convId, b.data.content);
+    const window10s = Math.floor(Date.now() / 10_000);
+    const hash = dedupeHash(c.id, convId, `${window10s}::${b.data.content}`);
     const row = await store.insertMessage(c.orgId, {
       conversation_id: convId,
       sender_type: "human",
@@ -196,9 +199,12 @@ export async function handlePhase2Routes(
     const org = await store.getOrg(c.orgId);
     if (!org) return err(404, "not_found");
 
-    const model = agent.model_config?.model || cfg.defaultModel || "gemini-3.5-flash-lite";
-    const llm = cfg.llmFactory ? cfg.llmFactory(model) : cfg.geminiApiKey ? createGeminiClient(cfg.geminiApiKey, model) : null;
-    if (!llm) return err(503, "gemini_not_configured", "GEMINI_API_KEY is not configured in Worker environment.");
+    const orgSecret = await store.getOrgGeminiSecret?.(c.orgId).catch(() => null);
+    const orgApiKey = orgSecret?.gemini_api_key_enc ? await decryptSecret(orgSecret.gemini_api_key_enc, cfg.byokEncryptionKey) : undefined;
+    const effectiveKey = orgApiKey || cfg.geminiApiKey;
+    const model = agent.model_config?.model || orgSecret?.default_model || cfg.defaultModel || "gemini-3.5-flash-lite";
+    const llm = cfg.llmFactory ? cfg.llmFactory(model) : effectiveKey ? createGeminiClient(effectiveKey, model) : null;
+    if (!llm) return err(503, "gemini_not_configured", "No Gemini API key configured. Add your key in Office Settings.");
 
     const [grants, schedules, breaks, memories] = await Promise.all([
       store.listAgentGrants(c.orgId, agent.id),
@@ -279,15 +285,17 @@ export async function handlePhase2Routes(
     if (outcome.executed && outcome.tokensUsedThisTurn > 0) {
       await store.updateAgent(c.orgId, agent.id, { tokens_used: agent.tokens_used + outcome.tokensUsedThisTurn });
     }
-    if (outcome.executed && outcome.finalText && b.data.conversation_id) {
+    if (outcome.executed && b.data.conversation_id) {
+      const replyText = outcome.finalText || "Done — I've processed that request.";
+      const window10s = Math.floor(Date.now() / 10_000);
       await store.insertMessage(c.orgId, {
         conversation_id: b.data.conversation_id,
         sender_type: "agent",
         sender_agent_id: agent.id,
         message_type: "chat",
-        content: outcome.finalText,
+        content: replyText,
         related_task_id: b.data.task_id,
-        dedupe_hash: dedupeHash(agent.id, b.data.conversation_id, outcome.finalText),
+        dedupe_hash: dedupeHash(agent.id, b.data.conversation_id, `${window10s}::${replyText}`),
       });
     }
 

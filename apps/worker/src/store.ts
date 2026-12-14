@@ -87,6 +87,9 @@ export interface Store {
   insertModelUsage(orgId: string, u: Record<string, unknown>): Promise<void>;
   listAuditLogs(orgId: string, limit: number): Promise<unknown[]>;
   audit(orgId: string, e: { actor_type?: "human" | "agent" | "system"; actor_id: string; action: string; entity_type?: string; entity_id?: string; after?: unknown }): Promise<void>;
+  getOrgGeminiSecret?(orgId: string): Promise<{ gemini_api_key_enc: string | null; gemini_key_last4: string | null; default_model: string } | null>;
+  setOrgGeminiSecret?(orgId: string, s: { gemini_api_key_enc: string; gemini_key_last4: string; default_model: string; updated_by: string }): Promise<void>;
+  deleteOrgGeminiSecret?(orgId: string): Promise<void>;
 }
 
 export interface Env {
@@ -94,6 +97,7 @@ export interface Env {
   SUPABASE_SERVICE_ROLE_KEY: string;
   ALLOWED_ORIGIN?: string;
   ALLOWED_OWNER_EMAILS?: string;
+  BYOK_ENCRYPTION_KEY?: string;
   GEMINI_API_KEY?: string;
   GEMINI_DEFAULT_MODEL?: string;
 }
@@ -247,6 +251,18 @@ export function supabaseStore(env: Env): Store {
         organization_id: orgId, actor_type: e.actor_type ?? "human", actor_id: e.actor_id, action: e.action,
         entity_type: e.entity_type, entity_id: e.entity_id, after: e.after ?? null,
       }));
+    },
+    async getOrgGeminiSecret(orgId) {
+      const { data } = await db.from("organization_secrets")
+        .select("gemini_api_key_enc, gemini_key_last4, default_model")
+        .eq("organization_id", orgId).maybeSingle();
+      return data;
+    },
+    async setOrgGeminiSecret(orgId, s) {
+      check(await db.from("organization_secrets").upsert({ organization_id: orgId, ...s }, { onConflict: "organization_id" }));
+    },
+    async deleteOrgGeminiSecret(orgId) {
+      check(await db.from("organization_secrets").delete().eq("organization_id", orgId));
     },
   };
 }

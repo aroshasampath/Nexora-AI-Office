@@ -12,12 +12,13 @@ export default {
     const cors = {
       "access-control-allow-origin": origin,
       "access-control-allow-headers": "authorization, content-type",
-      "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+      "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
       vary: "origin",
     };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const res = await createApp(supabaseStore(env), {
       allowedOwnerEmails: env.ALLOWED_OWNER_EMAILS,
+      byokEncryptionKey: env.BYOK_ENCRYPTION_KEY,
       geminiApiKey: env.GEMINI_API_KEY,
       defaultModel: env.GEMINI_DEFAULT_MODEL,
       p3: supabasePhase3Store(env),
