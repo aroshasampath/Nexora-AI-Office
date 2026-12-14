@@ -196,7 +196,7 @@ export async function handlePhase2Routes(
     const org = await store.getOrg(c.orgId);
     if (!org) return err(404, "not_found");
 
-    const model = agent.model_config?.model || cfg.defaultModel || "gemini-2.5-flash";
+    const model = agent.model_config?.model || cfg.defaultModel || "gemini-3.5-flash-lite";
     const llm = cfg.llmFactory ? cfg.llmFactory(model) : cfg.geminiApiKey ? createGeminiClient(cfg.geminiApiKey, model) : null;
     if (!llm) return err(503, "gemini_not_configured", "GEMINI_API_KEY is not configured in Worker environment.");
 
@@ -214,56 +214,67 @@ export async function handlePhase2Routes(
       holidays: [],
     };
 
-    const outcome = await runAgentTurn({
-      agent: {
-        id: agent.id, orgId: c.orgId, name: agent.name, jobTitle: agent.job_title,
-        responsibilities: agent.responsibilities, systemInstructions: agent.system_instructions,
-        model, activationState: agent.activation_state, tokenBudget: agent.token_budget,
-        tokensUsed: agent.tokens_used, paused: agent.status === "paused",
-      },
-      schedule,
-      grants,
-      globalStop: org.global_stop,
-      autonomyPaused: org.autonomy_paused,
-      prompt: b.data.prompt,
-      memoryContext: memories.slice(0, 5).map((mItem) => `[${mItem.layer}] ${mItem.title}: ${mItem.content}`),
-    }, {
-      llm,
-      execTool: async (tool, args) => {
-        if (tool === "message.send") {
-          return store.insertMessage(c.orgId, {
-            conversation_id: args.conversation_id,
-            sender_type: "agent",
-            sender_agent_id: agent.id,
-            message_type: args.message_type ?? "chat",
-            content: args.content,
-            related_task_id: args.related_task_id ?? b.data.task_id,
-            dedupe_hash: dedupeHash(agent.id, String(args.conversation_id), String(args.content)),
+    let outcome;
+    try {
+      outcome = await runAgentTurn({
+        agent: {
+          id: agent.id, orgId: c.orgId, name: agent.name, jobTitle: agent.job_title,
+          responsibilities: agent.responsibilities, systemInstructions: agent.system_instructions,
+          model, activationState: agent.activation_state, tokenBudget: agent.token_budget,
+          tokensUsed: agent.tokens_used, paused: agent.status === "paused",
+        },
+        schedule,
+        grants,
+        globalStop: org.global_stop,
+        autonomyPaused: org.autonomy_paused,
+        prompt: b.data.prompt,
+        memoryContext: memories.slice(0, 5).map((mItem) => `[${mItem.layer}] ${mItem.title}: ${mItem.content}`),
+      }, {
+        llm,
+        execTool: async (tool, args) => {
+          if (tool === "message.send") {
+            return store.insertMessage(c.orgId, {
+              conversation_id: args.conversation_id,
+              sender_type: "agent",
+              sender_agent_id: agent.id,
+              message_type: args.message_type ?? "chat",
+              content: args.content,
+              related_task_id: args.related_task_id ?? b.data.task_id,
+              dedupe_hash: dedupeHash(agent.id, String(args.conversation_id), String(args.content)),
+            });
+          }
+          if (tool === "task.update_status") {
+            await store.updateTask(c.orgId, String(args.task_id), { status: args.status, result_summary: args.result_summary });
+            return { updated: true };
+          }
+          if (tool === "memory.write") {
+            return store.insertMemory(c.orgId, {
+              layer: args.layer, title: args.title, content: args.content,
+              agent_id: agent.id, source_type: "agent", source_id: agent.id,
+            });
+          }
+          return { ok: true };
+        },
+        onUsage: async (u) => {
+          await store.insertModelUsage(c.orgId, {
+            agent_id: agent.id, task_id: b.data.task_id, model: u.model,
+            input_tokens: u.inputTokens, output_tokens: u.outputTokens, duration_ms: u.durationMs,
+            status: u.status, error_message: u.error,
           });
-        }
-        if (tool === "task.update_status") {
-          await store.updateTask(c.orgId, String(args.task_id), { status: args.status, result_summary: args.result_summary });
-          return { updated: true };
-        }
-        if (tool === "memory.write") {
-          return store.insertMemory(c.orgId, {
-            layer: args.layer, title: args.title, content: args.content,
-            agent_id: agent.id, source_type: "agent", source_id: agent.id,
-          });
-        }
-        return { ok: true };
-      },
-      onUsage: async (u) => {
-        await store.insertModelUsage(c.orgId, {
-          agent_id: agent.id, task_id: b.data.task_id, model: u.model,
-          input_tokens: u.inputTokens, output_tokens: u.outputTokens, duration_ms: u.durationMs,
-          status: u.status, error_message: u.error,
-        });
-      },
-      onAudit: async (e) => {
-        await store.audit(c.orgId, { actor_type: "agent", actor_id: agent.id, action: `tool.${e.tool}.${e.status}`, entity_type: "agent", entity_id: agent.id, after: e });
-      },
-    });
+        },
+        onAudit: async (e) => {
+          await store.audit(c.orgId, { actor_type: "agent", actor_id: agent.id, action: `tool.${e.tool}.${e.status}`, entity_type: "agent", entity_id: agent.id, after: e });
+        },
+      });
+    } catch (llmErr) {
+      const msg = (llmErr as Error).message;
+      await store.insertModelUsage(c.orgId, {
+        agent_id: agent.id, task_id: b.data.task_id, model,
+        input_tokens: 0, output_tokens: 0, duration_ms: 0,
+        status: "error", error_message: msg,
+      }).catch(() => {});
+      return err(502, "gemini_error", msg);
+    }
 
     if (outcome.executed && outcome.tokensUsedThisTurn > 0) {
       await store.updateAgent(c.orgId, agent.id, { tokens_used: agent.tokens_used + outcome.tokensUsedThisTurn });

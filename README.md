@@ -93,7 +93,7 @@ Never commit `.env.local` or `.dev.vars`. Use `.env.example` as a reference:
   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
   ALLOWED_ORIGIN=http://localhost:3000
   GEMINI_API_KEY=your-gemini-api-key
-  GEMINI_DEFAULT_MODEL=gemini-2.5-flash
+  GEMINI_DEFAULT_MODEL=gemini-3.5-flash-lite
   ```
 
 - **`apps/web/.env.local`**

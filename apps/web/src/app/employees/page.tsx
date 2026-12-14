@@ -14,6 +14,13 @@ interface Employee {
   token_budget: number;
 }
 
+const PRESETS = [
+  { name: "Aria Vance", jobTitle: "AI CEO", responsibilities: "Strategic planning, Executive oversight, Department coordination", instructions: "You are the AI CEO of Nexora AI Office. Keep updates clear, practical, and natural." },
+  { name: "Kael Silva", jobTitle: "AI COO", responsibilities: "Daily operations, Task delegation, Schedule monitoring", instructions: "You are the AI COO. Focus on execution, deadlines, and team coordination." },
+  { name: "Nadia Perera", jobTitle: "Cybersecurity Lead (VAPT)", responsibilities: "VAPT scope review, Security audits, Finding QA", instructions: "You are the Cybersecurity Lead. Never run unauthorized scans; always verify scope and Owner approval." },
+  { name: "Devon Jay", jobTitle: "Business Dev Analyst", responsibilities: "Opportunity discovery, Competitor research, Feasibility scoring", instructions: "You are a Business Development Analyst. Separate verified facts from estimates." },
+];
+
 export default function EmployeesPage() {
   const router = useRouter();
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -88,6 +95,25 @@ export default function EmployeesPage() {
       {error && <div className="card" style={{ borderColor: "var(--danger)", marginBottom: 16 }}>{error}</div>}
 
       <form onSubmit={createEmployee} className="card" style={{ marginBottom: 20, display: "grid", gap: 10 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <span style={{ fontSize: 12, color: "var(--muted)" }}>Quick Fill:</span>
+          {PRESETS.map((p) => (
+            <button
+              key={p.jobTitle}
+              type="button"
+              className="btn"
+              style={{ fontSize: 12, padding: "4px 10px" }}
+              onClick={() => {
+                setName(p.name);
+                setJobTitle(p.jobTitle);
+                setResponsibilities(p.responsibilities);
+                setInstructions(p.instructions);
+              }}
+            >
+              {p.jobTitle}
+            </button>
+          ))}
+        </div>
         <div className="grid">
           <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
             Name <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Aria Vance" />
