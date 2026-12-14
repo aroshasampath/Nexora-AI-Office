@@ -50,13 +50,23 @@ export default function WorkflowsPage() {
   };
 
   const startRun = async (workflowId: string) => {
-    await apiFetch("/workflow-runs", { method: "POST", body: JSON.stringify({ workflow_id: workflowId }) });
-    await load();
+    setError(null);
+    try {
+      await apiFetch("/workflow-runs", { method: "POST", body: JSON.stringify({ workflow_id: workflowId }) });
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
   };
 
   const advanceRun = async (runId: string) => {
-    await apiFetch(`/workflow-runs/${runId}/advance`, { method: "POST" });
-    await load();
+    setError(null);
+    try {
+      await apiFetch(`/workflow-runs/${runId}/advance`, { method: "POST" });
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
   };
 
   return (

@@ -93,6 +93,7 @@ export interface Env {
   SUPABASE_URL: string;
   SUPABASE_SERVICE_ROLE_KEY: string;
   ALLOWED_ORIGIN?: string;
+  ALLOWED_OWNER_EMAILS?: string;
   GEMINI_API_KEY?: string;
   GEMINI_DEFAULT_MODEL?: string;
 }

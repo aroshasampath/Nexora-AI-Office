@@ -24,10 +24,13 @@ const PRESETS = [
 export default function EmployeesPage() {
   const router = useRouter();
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [departments, setDepartments] = useState<Array<{ id: string; name: string }>>([]);
+  const [departmentId, setDepartmentId] = useState("");
   const [name, setName] = useState("");
   const [jobTitle, setJobTitle] = useState("");
   const [instructions, setInstructions] = useState("");
   const [responsibilities, setResponsibilities] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -35,7 +38,12 @@ export default function EmployeesPage() {
     setLoading(true);
     setError(null);
     try {
-      setEmployees(await apiFetch<Employee[]>("/employees"));
+      const [emps, depts] = await Promise.all([
+        apiFetch<Employee[]>("/employees"),
+        apiFetch<Array<{ id: string; name: string }>>("/departments"),
+      ]);
+      setEmployees(emps);
+      setDepartments(depts);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) { router.push("/login"); return; }
       setError((e as Error).message);
@@ -55,11 +63,13 @@ export default function EmployeesPage() {
         body: JSON.stringify({
           name,
           job_title: jobTitle,
+          primary_department_id: departmentId || undefined,
           system_instructions: instructions,
           responsibilities: responsibilities.split(",").map((s) => s.trim()).filter(Boolean),
         }),
       });
-      setName(""); setJobTitle(""); setInstructions(""); setResponsibilities("");
+      setName(""); setJobTitle(""); setDepartmentId(""); setInstructions(""); setResponsibilities("");
+      setNotice("Draft employee created. Click Activate below to enable them.");
       await load();
     } catch (err) {
       setError((err as Error).message);
@@ -93,6 +103,7 @@ export default function EmployeesPage() {
     <Shell>
       <h1 style={{ marginTop: 0 }}>AI Employees</h1>
       {error && <div className="card" style={{ borderColor: "var(--danger)", marginBottom: 16 }}>{error}</div>}
+      {notice && <div className="card" style={{ borderColor: "var(--ok)", marginBottom: 16 }}>{notice}</div>}
 
       <form onSubmit={createEmployee} className="card" style={{ marginBottom: 20, display: "grid", gap: 10 }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -120,6 +131,13 @@ export default function EmployeesPage() {
           </label>
           <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
             Job Title <input required value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} placeholder="e.g. Chief Operating Officer" />
+          </label>
+          <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+            Department
+            <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+              <option value="">Select department (optional)</option>
+              {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
           </label>
           <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
             Responsibilities (comma-separated)

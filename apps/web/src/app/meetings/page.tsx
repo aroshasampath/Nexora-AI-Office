@@ -40,14 +40,24 @@ export default function MeetingsPage() {
   };
 
   const startMeeting = async (id: string) => {
-    await apiFetch(`/meetings/${id}/start`, { method: "POST" });
-    await load();
+    setError(null);
+    try {
+      await apiFetch(`/meetings/${id}/start`, { method: "POST" });
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
   };
 
   const completeMeeting = async (id: string) => {
-    const summary = summaryMap[id] || "Meeting completed.";
-    await apiFetch(`/meetings/${id}/complete`, { method: "POST", body: JSON.stringify({ summary, action_items: [] }) });
-    await load();
+    setError(null);
+    try {
+      const summary = summaryMap[id] || "Meeting completed.";
+      await apiFetch(`/meetings/${id}/complete`, { method: "POST", body: JSON.stringify({ summary, action_items: [] }) });
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
   };
 
   return (

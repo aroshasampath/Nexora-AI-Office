@@ -17,6 +17,7 @@ export default {
     };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const res = await createApp(supabaseStore(env), {
+      allowedOwnerEmails: env.ALLOWED_OWNER_EMAILS,
       geminiApiKey: env.GEMINI_API_KEY,
       defaultModel: env.GEMINI_DEFAULT_MODEL,
       p3: supabasePhase3Store(env),

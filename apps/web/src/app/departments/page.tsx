@@ -18,6 +18,11 @@ export default function DepartmentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const [slugTouched, setSlugTouched] = useState(false);
+
+  const toSlug = (v: string) =>
+    v.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -73,10 +78,10 @@ export default function DepartmentsPage() {
 
       <form onSubmit={createDept} className="card" style={{ marginBottom: 20, display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", alignItems: "end" }}>
         <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-          Name <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Data Science" />
+          Name <input required value={name} onChange={(e) => { setName(e.target.value); if (!slugTouched) setSlug(toSlug(e.target.value)); }} placeholder="e.g. Data Science" />
         </label>
         <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-          Slug <input required pattern="[a-z0-9-]{2,40}" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="data-science" />
+          Slug <input required pattern="[a-z0-9-]{2,40}" value={slug} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} placeholder="data-science" />
         </label>
         <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
           Description <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" />

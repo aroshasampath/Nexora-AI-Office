@@ -43,7 +43,11 @@ export default function ApprovalsPage() {
           <div key={a.id} className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
             <div>
               <strong>{a.kind}</strong> <span className={`badge ${a.status === "approved" ? "ok" : a.status === "pending" ? "warn" : "danger"}`}>{a.status}</span>
-              <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>{JSON.stringify(a.payload)}</div>
+              <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 6, display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {Object.entries(a.payload).map(([k, v]) => (
+                  <span key={k} className="badge">{k}: {typeof v === "object" ? JSON.stringify(v) : String(v)}</span>
+                ))}
+              </div>
             </div>
             {a.status === "pending" && (
               <div style={{ display: "flex", gap: 8 }}>

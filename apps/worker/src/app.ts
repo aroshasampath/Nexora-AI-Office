@@ -88,6 +88,7 @@ const FlagsInput = z.object({ global_stop: z.boolean().optional(), autonomy_paus
 const MANAGE_ROLES = ["owner", "admin"];
 
 export interface AppDeps extends RuntimeConfig {
+  allowedOwnerEmails?: string;
   p3?: Phase3Store;
   p4?: Phase4Store;
   p5?: Phase5Store;
@@ -106,6 +107,12 @@ export function createApp(store: Store, cfg: AppDeps = {}) {
 
     try {
       if (url.pathname === "/office/bootstrap" && req.method === "POST") {
+        if (cfg.allowedOwnerEmails) {
+          const allow = cfg.allowedOwnerEmails.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+          if (allow.length > 0 && !allow.includes(identity.email.toLowerCase())) {
+            return err(403, "bootstrap_restricted", "Only authorized owner accounts may initialize an organization.");
+          }
+        }
         const existing = await store.getCaller(identity.id);
         if (existing) return err(409, "already_bootstrapped");
         const b = await body(req, BootstrapInput); if (!b.ok) return b.res;
